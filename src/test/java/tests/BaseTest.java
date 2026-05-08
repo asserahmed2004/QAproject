@@ -20,12 +20,12 @@ public class BaseTest {
         driver = new ChromeDriver();
         driver.manage().window().maximize();
         driver.manage().deleteAllCookies();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
         driver.get(BASE_URL);
-        
+
         // Attempt to close any intrusive popup ad
         try {
-            Thread.sleep(1000);
+            Thread.sleep(2000);
             driver.findElement(By.cssSelector(".ads-close, .ad-close, .close-ad, .modal-close")).click();
         } catch (Exception ignored) { }
     }

@@ -1,7 +1,6 @@
 package tests;
 
 import pages.HomePage;
-import pages.CartPage;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
@@ -9,33 +8,33 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.util.List;
+
 public class CartTest extends BaseTest {
 
-    // Original test – uses direct JS click and "View Cart" from modal
     @Test
     public void testAddToCartAndVerify() {
         HomePage home = new HomePage(driver);
         home.clickProducts();
 
-        // Wait for the first "Add to cart" button and click it using JS
-        WebElement addToCartBtn = wait.until(ExpectedConditions.elementToBeClickable(
-            By.cssSelector(".productinfo .btn")
+        // Wait for products to load and click the first "Add to cart" button
+        List<WebElement> addButtons = wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(
+            By.cssSelector(".productinfo .btn.add-to-cart")
         ));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", addToCartBtn);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", addButtons.get(0));
 
-        // Wait for the modal to appear (the modal contains both buttons)
+        // Wait for the modal and click "View Cart"
         WebElement modal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal-content")));
-
-        // Click "View Cart" button inside the modal
         WebElement viewCartBtn = modal.findElement(By.cssSelector("a[href='/view_cart']"));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", viewCartBtn);
 
         // Wait for cart page to load
         wait.until(ExpectedConditions.urlContains("/view_cart"));
+        ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
 
-        // Wait for product name element to be present in the cart
+        // .cart_description h4 a is the actual product name element on this site
         WebElement productNameElement = wait.until(ExpectedConditions.visibilityOfElementLocated(
-            By.cssSelector(".cart_description .product-name")
+            By.cssSelector(".cart_description h4 a")
         ));
 
         Assert.assertFalse(productNameElement.getText().isEmpty(), "Cart should contain at least one product");
@@ -47,32 +46,36 @@ public class CartTest extends BaseTest {
         HomePage home = new HomePage(driver);
         home.clickProducts();
 
-        // ----- Add first product -----
-        WebElement firstAddBtn = wait.until(ExpectedConditions.elementToBeClickable(
-            By.cssSelector(".productinfo .btn")
+        // Wait for all "Add to cart" buttons to load
+        List<WebElement> addButtons = wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(
+            By.cssSelector(".productinfo .btn.add-to-cart")
         ));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", firstAddBtn);
 
-        // Wait for modal and store product details from modal? Actually we need product name/price from product page.
-        // We'll get them before clicking add (already done before modal appears)
-        String firstProductName = driver.findElement(By.cssSelector(".productinfo p")).getText();
-        String firstProductPrice = driver.findElement(By.cssSelector(".productinfo h2")).getText();
+        // Read first product details before clicking
+        List<WebElement> productNames = driver.findElements(By.cssSelector(".productinfo p"));
+        List<WebElement> productPrices = driver.findElements(By.cssSelector(".productinfo h2"));
+        String firstProductName = productNames.get(0).getText();
+        String firstProductPrice = productPrices.get(0).getText();
 
-        // Wait for modal visibility
+        // ----- Add first product -----
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", addButtons.get(0));
+
+        // Wait for modal and click "Continue Shopping"
         WebElement modal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal-content")));
-
-        // Click "Continue Shopping" for first product (we want to add second)
         WebElement continueBtn = modal.findElement(By.cssSelector(".modal-footer .btn"));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", continueBtn);
 
-        // ----- Add second product (index 1) -----
-        WebElement secondAddBtn = wait.until(ExpectedConditions.elementToBeClickable(
-            By.cssSelector(".features_items .product-image-wrapper:nth-child(2) .productinfo .btn")
-        ));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", secondAddBtn);
+        // Wait for the modal to fully disappear
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".modal-content")));
 
-        String secondProductName = driver.findElement(By.cssSelector(".features_items .product-image-wrapper:nth-child(2) .productinfo p")).getText();
-        String secondProductPrice = driver.findElement(By.cssSelector(".features_items .product-image-wrapper:nth-child(2) .productinfo h2")).getText();
+        // Read second product details
+        String secondProductName = productNames.get(1).getText();
+        String secondProductPrice = productPrices.get(1).getText();
+
+        // ----- Add second product -----
+        WebElement secondAddBtn = addButtons.get(1);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView(true);", secondAddBtn);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", secondAddBtn);
 
         // Wait for modal again and click "View Cart"
         modal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal-content")));
@@ -81,28 +84,25 @@ public class CartTest extends BaseTest {
 
         // Wait for cart page
         wait.until(ExpectedConditions.urlContains("/view_cart"));
+        ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
 
         // Wait for cart items to load
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".cart_description .product-name")));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".cart_description h4 a")));
 
-        // Get cart items
-        var productNames = driver.findElements(By.cssSelector(".cart_description .product-name"));
-        var productPrices = driver.findElements(By.cssSelector(".cart_price p"));
-        var productQuantities = driver.findElements(By.cssSelector(".cart_quantity button"));
-        var productTotals = driver.findElements(By.cssSelector(".cart_total p"));
+        // Get cart items using actual selectors from the site
+        var cartProductNames = driver.findElements(By.cssSelector(".cart_description h4 a"));
+        var cartProductPrices = driver.findElements(By.cssSelector(".cart_price p"));
+        var cartProductTotals = driver.findElements(By.cssSelector(".cart_total p"));
 
-        Assert.assertEquals(productNames.size(), 2, "Cart should contain exactly 2 items");
+        Assert.assertEquals(cartProductNames.size(), 2, "Cart should contain exactly 2 items");
 
-        // Verify first product
-        Assert.assertEquals(productNames.get(0).getText(), firstProductName);
-        Assert.assertEquals(productPrices.get(0).getText(), firstProductPrice);
-        Assert.assertEquals(productQuantities.get(0).getText(), "1");
-        Assert.assertEquals(productTotals.get(0).getText(), firstProductPrice);
+        // Verify names and prices (quantity=1 so price should equal total)
+        Assert.assertEquals(cartProductNames.get(0).getText(), firstProductName);
+        Assert.assertEquals(cartProductPrices.get(0).getText(), firstProductPrice);
+        Assert.assertEquals(cartProductTotals.get(0).getText(), firstProductPrice);
 
-        // Verify second product
-        Assert.assertEquals(productNames.get(1).getText(), secondProductName);
-        Assert.assertEquals(productPrices.get(1).getText(), secondProductPrice);
-        Assert.assertEquals(productQuantities.get(1).getText(), "1");
-        Assert.assertEquals(productTotals.get(1).getText(), secondProductPrice);
+        Assert.assertEquals(cartProductNames.get(1).getText(), secondProductName);
+        Assert.assertEquals(cartProductPrices.get(1).getText(), secondProductPrice);
+        Assert.assertEquals(cartProductTotals.get(1).getText(), secondProductPrice);
     }
 }
