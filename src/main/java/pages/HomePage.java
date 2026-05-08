@@ -69,6 +69,7 @@ public class HomePage extends BasePage {
     }
 
     public String getSubscribeSuccessMessage() {
+        waitForVisibility(subscribeSuccessMessage);
         return subscribeSuccessMessage.getText();
     }
 
